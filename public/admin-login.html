@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Sign In — Chizmo Cleaning Services</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img src="logo.jpg" alt="Logo" />
+        <div>
+          <h1>CHIZMO ADMIN PORTAL</h1>
+          <p>Authorized Personnel Only</p>
+        </div>
+      </div>
+      <a href="index.html" class="btn btn-gold btn-small">Back to Booking Page</a>
+    </div>
+  </header>
+
+  <main class="container" style="max-width:860px;">
+    <div class="grid-2">
+      <section class="card">
+        <h2>Admin Sign In</h2>
+        <form id="loginForm">
+          <label>Email</label>
+          <input type="email" id="login_email" required />
+          <label>Password</label>
+          <input type="password" id="login_password" required />
+          <button type="submit" style="margin-top:12px;">Sign In</button>
+          <div id="loginMsg" class="status-msg"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Register New Admin</h2>
+        <p style="font-size:0.86rem;color:#5a6a82;margin-top:0;">
+          Requires the founder's invite code so unauthorized visitors cannot register.
+        </p>
+        <form id="regForm">
+          <label>Full Name</label>
+          <input type="text" id="reg_name" placeholder="e.g. Chisomo Kamwendo" required />
+          <label>Email</label>
+          <input type="email" id="reg_email" required />
+          <label>Password (6+ chars)</label>
+          <input type="password" id="reg_password" required />
+          <label>Invite Code</label>
+          <input type="text" id="reg_code" required />
+          <button type="submit" class="btn-gold" style="margin-top:12px;">Register Admin</button>
+          <div id="regMsg" class="status-msg"></div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('login_email').value,
+          password: document.getElementById('login_password').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('loginMsg').textContent = data.error;
+        document.getElementById('loginMsg').className = 'status-msg error';
+        return;
+      }
+      localStorage.setItem('chizmo_token', data.token);
+      localStorage.setItem('chizmo_admin', JSON.stringify(data.admin));
+      window.location.href = 'admin.html';
+    });
+
+    document.getElementById('regForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: document.getElementById('reg_name').value,
+          email: document.getElementById('reg_email').value,
+          password: document.getElementById('reg_password').value,
+          invite_code: document.getElementById('reg_code').value
+        })
+      });
+      const data = await res.json();
+      const msg = document.getElementById('regMsg');
+      if (!res.ok) {
+        msg.textContent = data.error;
+        msg.className = 'status-msg error';
+      } else {
+        msg.textContent = 'Admin account created! You can now sign in.';
+        msg.className = 'status-msg success';
+        e.target.reset();
+      }
+    });
+  </script>
+</body>
+</html>

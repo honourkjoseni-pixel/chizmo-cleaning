@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chizmo Cleaning Services — Blantyre</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img src="logo.jpg" alt="Chizmo Cleaning Services Logo" />
+        <div>
+          <h1>CHIZMO CLEANING SERVICES</h1>
+          <p>Blantyre • Saturdays Only • Inquiries: 0881 62 03 97</p>
+        </div>
+      </div>
+      <a href="admin-login.html" class="btn btn-gold btn-small">Admin Portal</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="announcements-area"></div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Book a Saturday Service</h2>
+        <p style="margin-top:0;color:#5a6a82;font-size:0.9rem;">
+          We operate strictly on <strong>Saturdays</strong> (maximum of <strong>2 houses/clients per Saturday</strong>).
+          If a Saturday is full, you will be redirected to the next available Saturday.
+        </p>
+        <form id="bookingForm">
+          <label>Full Name *</label>
+          <input type="text" id="customer_name" required />
+
+          <label>Phone Number *</label>
+          <input type="tel" id="phone" placeholder="e.g. 0881 62 03 97" required />
+
+          <label>Email (optional)</label>
+          <input type="email" id="email" />
+
+          <label>Location / Area in Blantyre *</label>
+          <input type="text" id="location" required />
+
+          <label>Select Service *</label>
+          <select id="service_name" required></select>
+
+          <label>Select Saturday Date *</label>
+          <input type="date" id="booking_date" required />
+          <div id="dateStatus" class="status-msg"></div>
+
+          <label>Additional Notes</label>
+          <textarea id="notes" rows="3"></textarea>
+
+          <button type="submit" style="margin-top:12px;">Submit Booking Request</button>
+          <div id="bookingMsg" class="status-msg"></div>
+        </form>
+      </section>
+
+      <div>
+        <section class="card">
+          <h2>Meet the Founder</h2>
+          <div class="founder-box">
+            <img src="chisomo.jpg" alt="Chisomo Kamwendo - Founder" />
+            <div>
+              <strong>Chisomo Kamwendo</strong>
+              <p style="margin:6px 0 0;font-size:0.9rem;color:#5a6a82;">
+                Founder of Chizmo Cleaning Services in Blantyre. Dedicated to delivering reliable, spotless home and upholstery cleaning every Saturday.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Official Price List (MWK)</h2>
+          <table>
+            <thead>
+              <tr><th>Service</th><th>Price Range (MWK)</th></tr>
+            </thead>
+            <tbody id="priceTableBody"></tbody>
+          </table>
+        </section>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>Customer Reviews & Ratings</h2>
+      <form id="reviewForm" style="max-width:520px;margin-bottom:18px;">
+        <label>Your Name *</label>
+        <input type="text" id="rev_name" required />
+        <label>Star Rating *</label>
+        <select id="rev_rating" required>
+          <option value="5">★★★★★ (5 - Excellent)</option>
+          <option value="4">★★★★ (4 - Very Good)</option>
+          <option value="3">★★★ (3 - Good)</option>
+          <option value="2">★★ (2 - Fair)</option>
+          <option value="1">★ (1 - Poor)</option>
+        </select>
+        <label>Your Review *</label>
+        <textarea id="rev_comment" rows="2" required></textarea>
+        <button type="submit" style="margin-top:10px;">Post Review</button>
+        <div id="revMsg" class="status-msg"></div>
+      </form>
+      <div id="reviewsList"></div>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 Chizmo Cleaning Services • Blantyre, Malawi • Call/WhatsApp: 0881 62 03 97
+  </footer>
+
+  <script>
+    const fmt = n => Number(n).toLocaleString();
+
+    async function loadPublicData() {
+      const [services, announcements, reviews] = await Promise.all([
+        fetch('/api/services').then(r => r.json()),
+        fetch('/api/announcements').then(r => r.json()),
+        fetch('/api/reviews').then(r => r.json())
+      ]);
+
+      document.getElementById('priceTableBody').innerHTML = services
+        .map(s => `<tr><td>${s.name}</td><td>${fmt(s.min_price)} - ${fmt(s.max_price)}</td></tr>`)
+        .join('');
+
+      document.getElementById('service_name').innerHTML = services
+        .map(s => `<option value="${s.name}">${s.name} (${fmt(s.min_price)} - ${fmt(s.max_price)} MWK)</option>`)
+        .join('');
+
+      document.getElementById('announcements-area').innerHTML = announcements
+        .map(a => `<div class="announcement-banner"><strong>${a.title}:</strong> ${a.body}</div>`)
+        .join('');
+
+      document.getElementById('reviewsList').innerHTML = reviews.length
+        ? reviews.map(r => `
+            <div class="review-item">
+              <div class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
+              <strong>${r.customer_name}</strong>
+              <p style="margin:4px 0;">${r.comment}</p>
+            </div>
+          `).join('')
+        : '<p style="color:#5a6a82;">No reviews yet. Be the first to rate our service!</p>';
+    }
+
+    const dateInput = document.getElementById('booking_date');
+    const dateStatus = document.getElementById('dateStatus');
+
+    dateInput.addEventListener('change', async () => {
+      const val = dateInput.value;
+      if (!val) return;
+      const d = new Date(val + 'T12:00:00Z');
+      if (d.getUTCDay() !== 6) {
+        dateStatus.textContent = 'We only operate on Saturdays. Please choose a Saturday.';
+        dateStatus.className = 'status-msg error';
+        return;
+      }
+      const res = await fetch(`/api/availability?date=${val}`).then(r => r.json());
+      if (res.available) {
+        dateStatus.textContent = `Available! (${res.remaining} slot${res.remaining === 1 ? '' : 's'} left)`;
+        dateStatus.className = 'status-msg success';
+      } else if (res.nextAvailable) {
+        dateStatus.textContent = `Full (2/2 booked). Moved you to next available Saturday: ${res.nextAvailable}`;
+        dateStatus.className = 'status-msg error';
+        dateInput.value = res.nextAvailable;
+      }
+    });
+
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('bookingMsg');
+      msg.textContent = 'Submitting...';
+      const payload = {
+        customer_name: document.getElementById('customer_name').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        location: document.getElementById('location').value,
+        service_name: document.getElementById('service_name').value,
+        booking_date: dateInput.value,
+        notes: document.getElementById('notes').value
+      };
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = data.error;
+        msg.className = 'status-msg error';
+        if (data.nextAvailable) dateInput.value = data.nextAvailable;
+      } else {
+        msg.textContent = `Booking submitted for ${data.booking_date}! Our team will confirm shortly.`;
+        msg.className = 'status-msg success';
+        e.target.reset();
+        dateStatus.textContent = '';
+      }
+    });
+
+    document.getElementById('reviewForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: document.getElementById('rev_name').value,
+          rating: document.getElementById('rev_rating').value,
+          comment: document.getElementById('rev_comment').value
+        })
+      });
+      if (res.ok) {
+        document.getElementById('revMsg').textContent = 'Thank you for your review!';
+        document.getElementById('revMsg').className = 'status-msg success';
+        e.target.reset();
+        loadPublicData();
+      }
+    });
+
+    loadPublicData();
+  </script>
+</body>
+</html>

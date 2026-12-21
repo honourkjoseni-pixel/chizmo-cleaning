@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Chizmo Cleaning Services</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img src="logo.jpg" alt="Logo" />
+        <div>
+          <h1>ADMIN DASHBOARD</h1>
+          <p id="adminName">Chizmo Cleaning Services</p>
+        </div>
+      </div>
+      <div>
+        <a href="index.html" class="btn btn-gold btn-small">View Site</a>
+        <button id="logoutBtn" class="btn-danger btn-small">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Saturday Bookings</h2>
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Customer</th><th>Location</th><th>Service</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody id="bookingsBody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Edit Price List (MWK)</h2>
+      <table>
+        <thead>
+          <tr><th>Service</th><th>Min (MWK)</th><th>Max (MWK)</th><th>Save</th></tr>
+        </thead>
+        <tbody id="servicesBody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Announcements & Promotions</h2>
+      <form id="annForm" style="max-width:520px;margin-bottom:14px;">
+        <label>Title</label>
+        <input type="text" id="ann_title" placeholder="e.g. December Sofa Promo" required />
+        <label>Message</label>
+        <textarea id="ann_body" rows="2" required></textarea>
+        <button type="submit" style="margin-top:8px;">Publish Announcement</button>
+      </form>
+      <div id="annList"></div>
+    </section>
+
+    <section class="card">
+      <h2>Manage Reviews</h2>
+      <div id="reviewsAdminList"></div>
+    </section>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('chizmo_token');
+    if (!token) window.location.href = 'admin-login.html';
+
+    const admin = JSON.parse(localStorage.getItem('chizmo_admin') || '{}');
+    if (admin.name) document.getElementById('adminName').textContent = `Signed in as ${admin.name}`;
+
+    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+
+    document.getElementById('logoutBtn').onclick = () => {
+      localStorage.removeItem('chizmo_token');
+      localStorage.removeItem('chizmo_admin');
+      window.location.href = 'admin-login.html';
+    };
+
+    async function loadDashboard() {
+      const [bookings, services, announcements, reviews] = await Promise.all([
+        fetch('/api/admin/bookings', { headers: authHeaders }).then(r => r.json()),
+        fetch('/api/services').then(r => r.json()),
+        fetch('/api/announcements').then(r => r.json()),
+        fetch('/api/reviews').then(r => r.json())
+      ]);
+
+      document.getElementById('bookingsBody').innerHTML = bookings.map(b => `
+        <tr>
+          <td>${b.booking_date.slice(0,10)}</td>
+          <td><strong>${b.customer_name}</strong><br><small>${b.phone}</small></td>
+          <td>${b.location}</td>
+          <td>${b.service_name}</td>
+          <td><strong>${b.status.toUpperCase()}</strong></td>
+          <td>
+            <button class="btn-small" onclick="setStatus(${b.id},'approved')">Approve</button>
+            <button class="btn-small btn-danger" onclick="setStatus(${b.id},'rejected')">Reject</button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('servicesBody').innerHTML = services.map(s => `
+        <tr>
+          <td><input id="sn_${s.id}" value="${s.name}" /></td>
+          <td><input id="smin_${s.id}" type="number" value="${s.min_price}" /></td>
+          <td><input id="smax_${s.id}" type="number" value="${s.max_price}" /></td>
+          <td><button class="btn-small" onclick="saveService(${s.id})">Save</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('annList').innerHTML = announcements.map(a => `
+        <div class="announcement-banner" style="display:flex;justify-content:space-between;align-items:center;">
+          <div><strong>${a.title}:</strong> ${a.body}</div>
+          <button class="btn-small btn-danger" onclick="delAnn(${a.id})">Delete</button>
+        </div>
+      `).join('');
+
+      document.getElementById('reviewsAdminList').innerHTML = reviews.map(r => `
+        <div class="review-item" style="display:flex;justify-content:space-between;align-items:center;">
+          <div><strong>${r.customer_name}</strong> (${r.rating}★): ${r.comment}</div>
+          <button class="btn-small btn-danger" onclick="delReview(${r.id})">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    async function setStatus(id, status) {
+      await fetch(`/api/admin/bookings/${id}`, {
+        method: 'PATCH', headers: authHeaders, body: JSON.stringify({ status })
+      });
+      loadDashboard();
+    }
+
+    async function saveService(id) {
+      await fetch(`/api/admin/services/${id}`, {
+        method: 'PUT',
+        headers: authHeaders,
+        body: JSON.stringify({
+          name: document.getElementById(`sn_${id}`).value,
+          min_price: document.getElementById(`smin_${id}`).value,
+          max_price: document.getElementById(`smax_${id}`).value
+        })
+      });
+      alert('Price updated!');
+    }
+
+    document.getElementById('annForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/admin/announcements', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          title: document.getElementById('ann_title').value,
+          body: document.getElementById('ann_body').value
+        })
+      });
+      e.target.reset();
+      loadDashboard();
+    });
+
+    async function delAnn(id) {
+      await fetch(`/api/admin/announcements/${id}`, { method: 'DELETE', headers: authHeaders });
+      loadDashboard();
+    }
+
+    async function delReview(id) {
+      await fetch(`/api/admin/reviews/${id}`, { method: 'DELETE', headers: authHeaders });
+      loadDashboard();
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
