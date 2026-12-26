@@ -113,37 +113,58 @@
   <script>
     const fmt = n => Number(n).toLocaleString();
 
-async function fetchJsonSafe(url, fallback = []) {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`${url} -> ${res.status}`);
-    return await res.json();
-  } catch (err) {
-    console.error(err);
-    return fallback;
-  }
-}
+    async function fetchJsonSafe(url, fallback = []) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`${url} -> ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        console.error(err);
+        return fallback;
+      }
+    }
 
-async function loadPublicData() {
-  const [services, announcements, reviews] = await Promise.all([
-    fetchJsonSafe('/api/services', []),
-    fetchJsonSafe('/api/announcements', []),
-    fetchJsonSafe('/api/reviews', [])
-  ]);
+    async function loadPublicData() {
+      const [servicesRaw, announcementsRaw, reviewsRaw] = await Promise.all([
+        fetchJsonSafe('/api/services', []),
+        fetchJsonSafe('/api/announcements', []),
+        fetchJsonSafe('/api/reviews', [])
+      ]);
 
-  const priceBody = document.getElementById('priceTableBody');
-  if (priceBody) {
-    priceBody.innerHTML = services
-      .map(s => `<tr><td>${s.name}</td><td>${fmt(s.min_price)} - ${fmt(s.max_price)}</td></tr>`)
-      .join('');
-  }
+      const services = Array.isArray(servicesRaw) ? servicesRaw : [];
+      const announcements = Array.isArray(announcementsRaw) ? announcementsRaw : [];
+      const reviews = Array.isArray(reviewsRaw) ? reviewsRaw : [];
 
-  const serviceSelect = document.getElementById('service_name');
-  if (serviceSelect) {
-    serviceSelect.innerHTML =
-      '<option value="">-- Select a service --</option>' +
-      services.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
-  }
-}
+      const priceBody = document.getElementById('priceTableBody');
+      if (priceBody) {
+        priceBody.innerHTML = services
+          .map(s => `<tr><td>${s.name}</td><td>${fmt(s.min_price)} - ${fmt(s.max_price)}</td></tr>`)
+          .join('');
+      }
 
-loadPublicData();
+      const serviceSelect = document.getElementById('service_name');
+      if (serviceSelect) {
+        serviceSelect.innerHTML =
+          '<option value="">-- Select a service --</option>' +
+          services.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+      }
+
+      const annArea = document.getElementById('announcements-area');
+      if (annArea) {
+        annArea.innerHTML = announcements
+          .map(a => `<div class="card"><strong>${a.title || 'Notice'}</strong><p style="margin:6px 0 0;">${a.message || a.body || ''}</p></div>`)
+          .join('');
+      }
+
+      const revList = document.getElementById('reviewsList');
+      if (revList) {
+        revList.innerHTML = reviews
+          .map(r => `<div style="padding:10px 0;border-bottom:1px solid #e5e9f0;"><strong>${r.name || r.customer_name || 'Customer'}</strong> — ${'★'.repeat(Number(r.rating) || 5)}<p style="margin:4px 0 0;">${r.comment || ''}</p></div>`)
+          .join('');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadPublicData);
+  </script>
+</body>
+</html>
