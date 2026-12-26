@@ -28,35 +28,53 @@ const transporter = nodemailer.createTransport({
 });
 
 async function sendBookingAlert(booking) {
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return;
-  const recipients = (process.env.ADMIN_EMAILS || process.env.SMTP_USER)
+  if (!process.env.RESEND_API_KEY) return;
+
+  const recipients = (process.env.ADMIN_EMAILS || process.env.SMTP_USER || '')
     .split(',')
     .map(e => e.trim())
     .filter(Boolean);
 
-  await transporter.sendMail({
-    from: `"Chizmo Cleaning Services" <${process.env.SMTP_USER}>`,
-    to: recipients.join(', '),
-    subject: `New Booking: ${booking.customer_name} (${booking.booking_date})`,
-    html: `
-      <div style="font-family:Arial,sans-serif;max-width:560px;border:1px solid #d9e2ec;border-radius:8px;overflow:hidden">
-        <div style="background:#0d47b8;color:#fff;padding:16px 20px;">
-          <h2 style="margin:0;font-size:18px;">New Booking Request</h2>
+  if (recipients.length === 0) return;
+
+  const from = process.env.MAIL_FROM || 'Chizmo Cleaning Services <onboarding@resend.dev>';
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from,
+      to: recipients,
+      subject: `New Booking: ${booking.customer_name} (${booking.booking_date})`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:560px;border:1px solid #d9e2ec;border-radius:8px;overflow:hidden">
+          <div style="background:#0d47b8;color:#fff;padding:16px 20px;">
+            <h2 style="margin:0;font-size:18px;">New Booking Request</h2>
+          </div>
+          <div style="padding:20px;color:#1f2933;">
+            <p><strong>Customer:</strong> ${booking.customer_name}</p>
+            <p><strong>Phone:</strong> ${booking.phone}</p>
+            <p><strong>Email:</strong> ${booking.email || 'Not provided'}</p>
+            <p><strong>Location (Blantyre):</strong> ${booking.location}</p>
+            <p><strong>Service:</strong> ${booking.service_name}</p>
+            <p><strong>Booking Date:</strong> ${booking.booking_date}</p>
+            <p><strong>Notes:</strong> ${booking.notes || 'None'}</p>
+            <p><strong>Status:</strong> Pending Approval</p>
+          </div>
         </div>
-        <div style="padding:20px;color:#1f2933;">
-          <p><strong>Customer:</strong> ${booking.customer_name}</p>
-          <p><strong>Phone:</strong> ${booking.phone}</p>
-          <p><strong>Email:</strong> ${booking.email || 'Not provided'}</p>
-          <p><strong>Location (Blantyre):</strong> ${booking.location}</p>
-          <p><strong>Service:</strong> ${booking.service_name}</p>
-          <p><strong>Booking Date:</strong> ${booking.booking_date}</p>
-          <p><strong>Notes:</strong> ${booking.notes || 'None'}</p>
-          <p><strong>Status:</strong> Pending Approval</p>
-        </div>
-      </div>
-    `
+      `
+    })
   });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Resend ${res.status}: ${errText}`);
+  }
 }
+
 
 function authRequired(req, res, next) {
   const header = req.headers.authorization || '';
