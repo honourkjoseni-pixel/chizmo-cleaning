@@ -127,12 +127,11 @@ async function loadPublicData() {
       .join('');
   }
 
-  const serviceSelect = document.getElementById('serviceId') || document.querySelector('#bookingForm select');
-  if (serviceSelect) {
-    serviceSelect.innerHTML =
-      '<option value="">-- Select a service --</option>' +
-      services.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-  }
+  const serviceSelect = document.getElementById('service_name');
+if (serviceSelect) {
+  serviceSelect.innerHTML =
+    '<option value="">-- Select a service --</option>' +
+    services.map(s => `<option value="${s.name}">${s.name}</option>`).join('');}
 }
 
 loadPublicData();
