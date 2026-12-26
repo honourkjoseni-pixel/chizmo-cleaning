@@ -113,12 +113,26 @@
   <script>
     const fmt = n => Number(n).toLocaleString();
 
-    async function loadPublicData() {
-      const [services, announcements, reviews] = await Promise.all([
-        fetch('/api/services').then(r => r.json()),
-        fetch('/api/announcements').then(r => r.json()),
-        fetch('/api/reviews').then(r => r.json())
-      ]);
+async function loadPublicData() {
+  const [services, announcements, reviews] = await Promise.all([
+    fetch('/api/services').then(r => r.json()),
+    fetch('/api/announcements').then(r => r.json()),
+    fetch('/api/reviews').then(r => r.json())
+  ]);
 
-      document.getElementById('priceTableBody').innerHTML = services
-    .map(s => `<tr><td>${s.name}</td><td>${fmt(s.min_price)} - ${fmt(s.max_price)}</td></tr>`).join('')};
+  const priceBody = document.getElementById('priceTableBody');
+  if (priceBody) {
+    priceBody.innerHTML = services
+      .map(s => `<tr><td>${s.name}</td><td>${fmt(s.min_price)} - ${fmt(s.max_price)}</td></tr>`)
+      .join('');
+  }
+
+  const serviceSelect = document.getElementById('serviceId') || document.querySelector('#bookingForm select');
+  if (serviceSelect) {
+    serviceSelect.innerHTML =
+      '<option value="">-- Select a service --</option>' +
+      services.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  }
+}
+
+loadPublicData();
