@@ -113,11 +113,22 @@
   <script>
     const fmt = n => Number(n).toLocaleString();
 
+async function fetchJsonSafe(url, fallback = []) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url} -> ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.error(err);
+    return fallback;
+  }
+}
+
 async function loadPublicData() {
   const [services, announcements, reviews] = await Promise.all([
-    fetch('/api/services').then(r => r.json()),
-    fetch('/api/announcements').then(r => r.json()),
-    fetch('/api/reviews').then(r => r.json())
+    fetchJsonSafe('/api/services', []),
+    fetchJsonSafe('/api/announcements', []),
+    fetchJsonSafe('/api/reviews', [])
   ]);
 
   const priceBody = document.getElementById('priceTableBody');
@@ -128,10 +139,11 @@ async function loadPublicData() {
   }
 
   const serviceSelect = document.getElementById('service_name');
-if (serviceSelect) {
-  serviceSelect.innerHTML =
-    '<option value="">-- Select a service --</option>' +
-    services.map(s => `<option value="${s.name}">${s.name}</option>`).join('');}
+  if (serviceSelect) {
+    serviceSelect.innerHTML =
+      '<option value="">-- Select a service --</option>' +
+      services.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+  }
 }
 
 loadPublicData();
