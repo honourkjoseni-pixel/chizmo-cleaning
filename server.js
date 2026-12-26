@@ -39,6 +39,14 @@ async function sendBookingAlert(booking) {
 
   const from = process.env.MAIL_FROM || 'Chizmo Cleaning Services <onboarding@resend.dev>';
 
+  const formattedDate = new Date(booking.booking_date).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  });
+
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -48,7 +56,7 @@ async function sendBookingAlert(booking) {
     body: JSON.stringify({
       from,
       to: recipients,
-      subject: `New Booking: ${booking.customer_name} (${booking.booking_date})`,
+      subject: `New Booking: ${booking.customer_name} (${formattedDate})`,
       html: `
         <div style="font-family:Arial,sans-serif;max-width:560px;border:1px solid #d9e2ec;border-radius:8px;overflow:hidden">
           <div style="background:#0d47b8;color:#fff;padding:16px 20px;">
@@ -60,7 +68,7 @@ async function sendBookingAlert(booking) {
             <p><strong>Email:</strong> ${booking.email || 'Not provided'}</p>
             <p><strong>Location (Blantyre):</strong> ${booking.location}</p>
             <p><strong>Service:</strong> ${booking.service_name}</p>
-            <p><strong>Booking Date:</strong> ${booking.booking_date}</p>
+            <p><strong>Booking Date:</strong> ${formattedDate}</p>
             <p><strong>Notes:</strong> ${booking.notes || 'None'}</p>
             <p><strong>Status:</strong> Pending Approval</p>
           </div>
@@ -74,7 +82,6 @@ async function sendBookingAlert(booking) {
     throw new Error(`Resend ${res.status}: ${errText}`);
   }
 }
-
 
 function authRequired(req, res, next) {
   const header = req.headers.authorization || '';
