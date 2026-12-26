@@ -13,7 +13,7 @@
         <img src="logo.jpg" alt="Chizmo Cleaning Services Logo" />
         <div>
           <h1>CHIZMO CLEANING SERVICES</h1>
-          <p>Blantyre • Saturdays Only • Inquiries: 0881 62 03 97</p>
+          <p>Blantyre • Open Daily • Inquiries: 0881 62 03 97</p>
         </div>
       </div>
       <a href="admin-login.html" class="btn btn-gold btn-small">Admin Portal</a>
@@ -25,10 +25,10 @@
 
     <div class="grid-2">
       <section class="card">
-        <h2>Book a Saturday Service</h2>
+        <h2>Book a Cleaning Service</h2>
         <p style="margin-top:0;color:#5a6a82;font-size:0.9rem;">
-          We operate strictly on <strong>Saturdays</strong> (maximum of <strong>2 houses/clients per Saturday</strong>).
-          If a Saturday is full, you will be redirected to the next available Saturday.
+          We operate <strong>every day</strong> (maximum of <strong>3 houses/clients per day</strong>).
+          If a date is full, you will be redirected to the next available date.
         </p>
         <form id="bookingForm">
           <label>Full Name *</label>
@@ -46,7 +46,7 @@
           <label>Select Service *</label>
           <select id="service_name" required></select>
 
-          <label>Select Saturday Date *</label>
+          <label>Select Booking Date *</label>
           <input type="date" id="booking_date" required />
           <div id="dateStatus" class="status-msg"></div>
 
@@ -66,7 +66,7 @@
             <div>
               <strong>Chisomo Kamwendo</strong>
               <p style="margin:6px 0 0;font-size:0.9rem;color:#5a6a82;">
-                Founder of Chizmo Cleaning Services in Blantyre. Dedicated to delivering reliable, spotless home and upholstery cleaning every Saturday.
+                Founder of Chizmo Cleaning Services in Blantyre. Dedicated to delivering reliable, spotless home and upholstery cleaning every day.
               </p>
             </div>
           </div>
@@ -121,102 +121,4 @@
       ]);
 
       document.getElementById('priceTableBody').innerHTML = services
-        .map(s => `<tr><td>${s.name}</td><td>${fmt(s.min_price)} - ${fmt(s.max_price)}</td></tr>`)
-        .join('');
-
-      document.getElementById('service_name').innerHTML = services
-        .map(s => `<option value="${s.name}">${s.name} (${fmt(s.min_price)} - ${fmt(s.max_price)} MWK)</option>`)
-        .join('');
-
-      document.getElementById('announcements-area').innerHTML = announcements
-        .map(a => `<div class="announcement-banner"><strong>${a.title}:</strong> ${a.body}</div>`)
-        .join('');
-
-      document.getElementById('reviewsList').innerHTML = reviews.length
-        ? reviews.map(r => `
-            <div class="review-item">
-              <div class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
-              <strong>${r.customer_name}</strong>
-              <p style="margin:4px 0;">${r.comment}</p>
-            </div>
-          `).join('')
-        : '<p style="color:#5a6a82;">No reviews yet. Be the first to rate our service!</p>';
-    }
-
-    const dateInput = document.getElementById('booking_date');
-    const dateStatus = document.getElementById('dateStatus');
-
-    dateInput.addEventListener('change', async () => {
-      const val = dateInput.value;
-      if (!val) return;
-      const d = new Date(val + 'T12:00:00Z');
-      if (d.getUTCDay() !== 6) {
-        dateStatus.textContent = 'We only operate on Saturdays. Please choose a Saturday.';
-        dateStatus.className = 'status-msg error';
-        return;
-      }
-      const res = await fetch(`/api/availability?date=${val}`).then(r => r.json());
-      if (res.available) {
-        dateStatus.textContent = `Available! (${res.remaining} slot${res.remaining === 1 ? '' : 's'} left)`;
-        dateStatus.className = 'status-msg success';
-      } else if (res.nextAvailable) {
-        dateStatus.textContent = `Full (2/2 booked). Moved you to next available Saturday: ${res.nextAvailable}`;
-        dateStatus.className = 'status-msg error';
-        dateInput.value = res.nextAvailable;
-      }
-    });
-
-    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('bookingMsg');
-      msg.textContent = 'Submitting...';
-      const payload = {
-        customer_name: document.getElementById('customer_name').value,
-        phone: document.getElementById('phone').value,
-        email: document.getElementById('email').value,
-        location: document.getElementById('location').value,
-        service_name: document.getElementById('service_name').value,
-        booking_date: dateInput.value,
-        notes: document.getElementById('notes').value
-      };
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        msg.textContent = data.error;
-        msg.className = 'status-msg error';
-        if (data.nextAvailable) dateInput.value = data.nextAvailable;
-      } else {
-        msg.textContent = `Booking submitted for ${data.booking_date}! Our team will confirm shortly.`;
-        msg.className = 'status-msg success';
-        e.target.reset();
-        dateStatus.textContent = '';
-      }
-    });
-
-    document.getElementById('reviewForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const res = await fetch('/api/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer_name: document.getElementById('rev_name').value,
-          rating: document.getElementById('rev_rating').value,
-          comment: document.getElementById('rev_comment').value
-        })
-      });
-      if (res.ok) {
-        document.getElementById('revMsg').textContent = 'Thank you for your review!';
-        document.getElementById('revMsg').className = 'status-msg success';
-        e.target.reset();
-        loadPublicData();
-      }
-    });
-
-    loadPublicData();
-  </script>
-</body>
-</html>
+    .map(s => `<tr><td>${s.name}</td><td>${fmt(s.min_price)} - ${fmt(s.max_price)}</td></tr>`).join('')};

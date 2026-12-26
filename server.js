@@ -15,6 +15,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const ADMIN_INVITE_CODE = process.env.ADMIN_INVITE_CODE || 'CHIZMO2026';
+const MAX_DAILY_BOOKINGS = 3;
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
@@ -36,7 +37,7 @@ async function sendBookingAlert(booking) {
   await transporter.sendMail({
     from: `"Chizmo Cleaning Services" <${process.env.SMTP_USER}>`,
     to: recipients.join(', '),
-    subject: `New Saturday Booking: ${booking.customer_name} (${booking.booking_date})`,
+    subject: `New Booking: ${booking.customer_name} (${booking.booking_date})`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;border:1px solid #d9e2ec;border-radius:8px;overflow:hidden">
         <div style="background:#0d47b8;color:#fff;padding:16px 20px;">
@@ -48,7 +49,7 @@ async function sendBookingAlert(booking) {
           <p><strong>Email:</strong> ${booking.email || 'Not provided'}</p>
           <p><strong>Location (Blantyre):</strong> ${booking.location}</p>
           <p><strong>Service:</strong> ${booking.service_name}</p>
-          <p><strong>Saturday Date:</strong> ${booking.booking_date}</p>
+          <p><strong>Booking Date:</strong> ${booking.booking_date}</p>
           <p><strong>Notes:</strong> ${booking.notes || 'None'}</p>
           <p><strong>Status:</strong> Pending Approval</p>
         </div>
@@ -69,16 +70,17 @@ function authRequired(req, res, next) {
   }
 }
 
-function isSaturday(dateStr) {
+function isValidDateStr(dateStr) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return false;
+  }
   const d = new Date(dateStr + 'T12:00:00Z');
-  return !isNaN(d) && d.getUTCDay() === 6;
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === dateStr;
 }
 
-function nextSaturdayFrom(dateStr) {
+function nextDayFrom(dateStr) {
   const d = new Date(dateStr + 'T12:00:00Z');
-  do {
-    d.setUTCDate(d.getUTCDate() + 1);
-  } while (d.getUTCDay() !== 6);
+  d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
 
@@ -115,8 +117,8 @@ app.post('/api/reviews', async (req, res) => {
 
 app.get('/api/availability', async (req, res) => {
   const { date } = req.query;
-  if (!date || !isSaturday(date)) {
-    return res.status(400).json({ error: 'Operations run strictly on Saturdays.' });
+  if (!date || !isValidDateStr(date)) {
+    return res.status(400).json({ error: 'Please provide a valid booking date (YYYY-MM-DD).' });
   }
   const { rows } = await pool.query(
     `SELECT COUNT(*)::int AS count FROM bookings
@@ -124,20 +126,20 @@ app.get('/api/availability', async (req, res) => {
     [date]
   );
   const count = rows[0].count;
-  if (count < 2) {
-    return res.json({ date, count, available: true, remaining: 2 - count });
+  if (count < MAX_DAILY_BOOKINGS) {
+    return res.json({ date, count, available: true, remaining: MAX_DAILY_BOOKINGS - count });
   }
-  let candidate = nextSaturdayFrom(date);
-  for (let i = 0; i < 52; i++) {
+  let candidate = nextDayFrom(date);
+  for (let i = 0; i < 365; i++) {
     const check = await pool.query(
       `SELECT COUNT(*)::int AS count FROM bookings
        WHERE booking_date = $1 AND status IN ('pending', 'approved')`,
       [candidate]
     );
-    if (check.rows[0].count < 2) {
+    if (check.rows[0].count < MAX_DAILY_BOOKINGS) {
       return res.json({ date, count, available: false, nextAvailable: candidate });
     }
-    candidate = nextSaturdayFrom(candidate);
+    candidate = nextDayFrom(candidate);
   }
   res.json({ date, count, available: false, nextAvailable: null });
 });
@@ -147,27 +149,27 @@ app.post('/api/bookings', async (req, res) => {
   if (!customer_name || !phone || !location || !service_name || !booking_date) {
     return res.status(400).json({ error: 'Please fill in all required fields.' });
   }
-  if (!isSaturday(booking_date)) {
-    return res.status(400).json({ error: 'Bookings are accepted strictly for Saturdays.' });
+  if (!isValidDateStr(booking_date)) {
+    return res.status(400).json({ error: 'Please select a valid booking date.' });
   }
   const { rows: countRows } = await pool.query(
     `SELECT COUNT(*)::int AS count FROM bookings
      WHERE booking_date = $1 AND status IN ('pending', 'approved')`,
     [booking_date]
   );
-  if (countRows[0].count >= 2) {
-    let next = nextSaturdayFrom(booking_date);
-    for (let i = 0; i < 52; i++) {
+  if (countRows[0].count >= MAX_DAILY_BOOKINGS) {
+    let next = nextDayFrom(booking_date);
+    for (let i = 0; i < 365; i++) {
       const check = await pool.query(
         `SELECT COUNT(*)::int AS count FROM bookings
          WHERE booking_date = $1 AND status IN ('pending', 'approved')`,
         [next]
       );
-      if (check.rows[0].count < 2) break;
-      next = nextSaturdayFrom(next);
+      if (check.rows[0].count < MAX_DAILY_BOOKINGS) break;
+      next = nextDayFrom(next);
     }
     return res.status(409).json({
-      error: `That Saturday is fully booked (2/2). Next available Saturday is ${next}.`,
+      error: `That date is fully booked (${MAX_DAILY_BOOKINGS}/${MAX_DAILY_BOOKINGS}). Next available date is ${next}.`,
       nextAvailable: next
     });
   }
