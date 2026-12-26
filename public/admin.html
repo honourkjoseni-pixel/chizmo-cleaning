@@ -25,7 +25,7 @@
 
   <main class="container">
     <section class="card">
-      <h2>Saturday Bookings</h2>
+      <h2>Bookings</h2>
       <table>
         <thead>
           <tr><th>Date</th><th>Customer</th><th>Location</th><th>Service</th><th>Status</th><th>Action</th></tr>
@@ -95,6 +95,7 @@
           <td>
             <button class="btn-small" onclick="setStatus(${b.id},'approved')">Approve</button>
             <button class="btn-small btn-danger" onclick="setStatus(${b.id},'rejected')">Reject</button>
+            <button class="btn-small btn-danger" onclick="delBooking(${b.id})">Delete</button>
           </td>
         </tr>
       `).join('');
@@ -127,6 +128,19 @@
       await fetch(`/api/admin/bookings/${id}`, {
         method: 'PATCH', headers: authHeaders, body: JSON.stringify({ status })
       });
+      loadDashboard();
+    }
+
+    async function delBooking(id) {
+      if (!confirm('Delete this booking permanently?')) return;
+      const res = await fetch(`/api/admin/bookings/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders
+      });
+      if (!res.ok) {
+        alert('Could not delete booking.');
+        return;
+      }
       loadDashboard();
     }
 

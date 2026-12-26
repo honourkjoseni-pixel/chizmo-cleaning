@@ -263,6 +263,14 @@ app.patch('/api/admin/bookings/:id', authRequired, async (req, res) => {
   res.json(rows[0]);
 });
 
+app.delete('/api/admin/bookings/:id', authRequired, async (req, res) => {
+  const { rowCount } = await pool.query('DELETE FROM bookings WHERE id = $1', [req.params.id]);
+  if (rowCount === 0) {
+    return res.status(404).json({ error: 'Booking not found' });
+  }
+  res.json({ ok: true });
+});
+
 app.put('/api/admin/services/:id', authRequired, async (req, res) => {
   const { name, min_price, max_price } = req.body;
   const { rows } = await pool.query(
