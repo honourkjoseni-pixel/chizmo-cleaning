@@ -287,6 +287,23 @@ app.put('/api/admin/services/:id', authRequired, async (req, res) => {
   res.json(rows[0]);
 });
 
+app.post('/api/admin/services', authRequired, async (req, res) => {
+  const { name, min_price, max_price } = req.body;
+  if (!name || !name.trim() || min_price === '' || max_price === '') {
+    return res.status(400).json({ error: 'Service name, min price, and max price are required.' });
+  }
+  const min = Number(min_price);
+  const max = Number(max_price);
+  if (Number.isNaN(min) || Number.isNaN(max) || min < 0 || max < min) {
+    return res.status(400).json({ error: 'Please enter valid min and max prices (max >= min).' });
+  }
+  const { rows } = await pool.query(
+    'INSERT INTO services (name, min_price, max_price) VALUES ($1, $2, $3) RETURNING *',
+    [name.trim(), min, max]
+  );
+  res.status(201).json(rows[0]);
+});
+
 app.post('/api/admin/announcements', authRequired, async (req, res) => {
   const { title, body } = req.body;
   if (!title || !body) return res.status(400).json({ error: 'Title and message required.' });

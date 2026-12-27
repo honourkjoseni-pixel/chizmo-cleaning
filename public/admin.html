@@ -36,6 +36,21 @@
 
     <section class="card">
       <h2>Edit Price List (MWK)</h2>
+      <form id="addServiceForm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px;">
+        <div style="flex:2;min-width:180px;">
+          <label>New Service Name</label>
+          <input type="text" id="new_srv_name" placeholder="e.g. Mattress Cleaning" required />
+        </div>
+        <div style="flex:1;min-width:120px;">
+          <label>Min (MWK)</label>
+          <input type="number" id="new_srv_min" placeholder="15000" min="0" required />
+        </div>
+        <div style="flex:1;min-width:120px;">
+          <label>Max (MWK)</label>
+          <input type="number" id="new_srv_max" placeholder="45000" min="0" required />
+        </div>
+        <button type="submit" class="btn-small" style="height:40px;">Add Service</button>
+      </form>
       <table>
         <thead>
           <tr><th>Service</th><th>Min (MWK)</th><th>Max (MWK)</th><th>Save</th></tr>
@@ -156,6 +171,26 @@
       });
       alert('Price updated!');
     }
+
+    document.getElementById('addServiceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/services', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          name: document.getElementById('new_srv_name').value.trim(),
+          min_price: document.getElementById('new_srv_min').value,
+          max_price: document.getElementById('new_srv_max').value
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || 'Could not add service.');
+        return;
+      }
+      e.target.reset();
+      loadDashboard();
+    });
 
     document.getElementById('annForm').addEventListener('submit', async (e) => {
       e.preventDefault();
