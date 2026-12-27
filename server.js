@@ -66,7 +66,7 @@ async function sendBookingAlert(booking) {
             <p><strong>Customer:</strong> ${booking.customer_name}</p>
             <p><strong>Phone:</strong> ${booking.phone}</p>
             <p><strong>Email:</strong> ${booking.email || 'Not provided'}</p>
-            <p><strong>Location (Blantyre):</strong> ${booking.location}</p>
+            <p><strong>Location (Malawi):</strong> ${booking.location}</p>
             <p><strong>Service:</strong> ${booking.service_name}</p>
             <p><strong>Booking Date:</strong> ${formattedDate}</p>
             <p><strong>Notes:</strong> ${booking.notes || 'None'}</p>
